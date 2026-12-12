@@ -13,6 +13,7 @@ if (process.env.DATABASE_URL) {
     servicos JSONB DEFAULT '[]', valor NUMERIC, prazo TEXT, origem TEXT DEFAULT 'site',
     status TEXT DEFAULT 'aguardando', resposta TEXT,
     criado_em TIMESTAMPTZ DEFAULT now(), respondido_em TIMESTAMPTZ, ref TEXT UNIQUE)`)
+    .then(() => pool.query('ALTER TABLE orcamentos ADD COLUMN IF NOT EXISTS ref TEXT UNIQUE'))
     .then(() => console.log('Banco conectado e tabela pronta'))
     .catch(e => console.error('Erro no banco:', e.message));
 }
