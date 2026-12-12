@@ -115,6 +115,19 @@ const servidor = http.createServer((req, res) => {
       }
 
 
+      const editar = url.pathname.match(/^\/api\/orcamentos\/(\d+)$/);
+      if (req.method === 'PATCH' && editar && pool) {
+        const r = await pool.query(
+          `UPDATE orcamentos SET cliente=COALESCE($2,cliente), aparelho=COALESCE($3,aparelho),
+           servicos=COALESCE($4,servicos), valor=$5, prazo=$6, origem=COALESCE($7,origem), obs=$8
+           WHERE id=$1 RETURNING *`,
+          [editar[1], dados.cliente ?? null, dados.aparelho ?? null,
+           dados.servicos ? JSON.stringify(dados.servicos) : null,
+           dados.valor ?? null, dados.prazo ?? null, dados.origem ?? null, dados.obs ?? null]);
+        if (!r.rows.length) return erro(res, 404, 'orcamento nao encontrado');
+        return enviar(res, 200, formatar(r.rows[0]));
+      }
+
       const excluir = url.pathname.match(/^\/api\/orcamentos\/(\d+)$/);
       if (req.method === 'DELETE' && excluir && pool) {
         await pool.query('DELETE FROM orcamentos WHERE id = $1', [excluir[1]]);
@@ -325,11 +338,15 @@ async function criar() {
   if (outro.value) marcados.push(outro.value);
   const corpo = { cliente: cliente.value, aparelho: aparelho.value, servicos: marcados,
     valor: valor.value ? Number(valor.value.replace(',','.')) : null, prazo: prazo.value, origem: origem.value, obs: obs.value };
-  const r = await fetch('/api/orcamentos', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) });
+  const url2 = editandoId ? '/api/orcamentos/' + editandoId : '/api/orcamentos';
+  const r = await fetch(url2, { method: editandoId ? 'PATCH' : 'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) });
   const o = await r.json();
-  if (!r.ok) { alert(o.erro || 'Erro ao criar'); return; }
+  if (!r.ok) { alert(o.erro || 'Erro ao salvar'); return; }
+  const eraEdicao = !!editandoId; editandoId = null;
   document.getElementById('form').style.display = 'none';
-  compartilhar(o); carregar();
+  if (!eraEdicao) compartilhar(o);
+  carregar();
 }
 function linkCliente(o) {
   const p = new URLSearchParams({ cliente:o.cliente, aparelho:o.aparelho,
@@ -339,6 +356,17 @@ function linkCliente(o) {
 function compartilhar(o) {
   const texto = 'Olá, ' + o.cliente + '! Seu orçamento da GamesTec: ' + linkCliente(o);
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+}
+let editandoId = null;
+function editar(o) {
+  editandoId = o.id;
+  cliente.value = o.cliente; aparelho.value = o.aparelho;
+  document.querySelectorAll('#servicos input').forEach(i => i.checked = (o.servicos || []).includes(i.value));
+  outro.value = (o.servicos || []).filter(s2 => !SERVICOS.includes(s2)).join(', ');
+  valor.value = o.valor ?? ''; prazo.value = o.prazo || '';
+  origem.value = o.origem || 'whatsapp'; obs.value = o.obs || '';
+  document.getElementById('form').style.display = 'block';
+  window.scrollTo(0, 0);
 }
 function copiar(o) { navigator.clipboard.writeText(linkCliente(o)); alert('Link copiado!'); }
 async function excluir(id) {
@@ -397,7 +425,12 @@ function render() {
     (o.valor ? 'R$ ' + o.valor + ' ' : '') + (o.prazo ? '• ' + o.prazo + ' ' : '') +
     '<span class="badge ' + o.status + '">' + ROTULO[o.status] + '</span>' +
     (o.resposta === 'sim' ? '<div>✓ Cliente aprovou</div>' : o.resposta === 'nao' ? '<div>✗ Cliente não aprovou</div>' : '<div><small>Aguardando resposta do cliente</small></div>') +
+    (o.obs ? '<div><small>' + o.obs + '</small></div>' : '') +
     '<div class="acoes"><button onclick=\\'compartilhar(' + JSON.stringify(o).replace(/'/g,'') + ')\\'>Compartilhar com o cliente</button>' +
+    '<button onclick=\\'copiar(' + JSON.stringify(o).replace(/'/g,'') + ')\\'>Copiar link</button>' +
+    '<button onclick=\\'window.open(linkCliente(' + JSON.stringify(o).replace(/'/g,'') + '))\\'>Ver como cliente</button>' +
+    '<button onclick=\\'editar(' + JSON.stringify(o).replace(/'/g,'') + ')\\'>Editar</button>' +
+    '<button onclick="excluir(' + o.id + ')">Excluir</button>' +
     STATUS.filter(st => st !== o.status).map(st =>
       '<button onclick="mudarStatus(' + o.id + ',\\'' + st + '\\')">' + ROTULO[st] + '</button>').join('') +
     '</div></div>').join('') + historico : '<p>Nenhum orçamento aqui ainda.</p>' + historico;
