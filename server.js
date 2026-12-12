@@ -171,7 +171,13 @@ async function responder(r) {
       body: JSON.stringify({ ref: q.ref, resposta: r, cliente: q.cliente,
         aparelho: q.aparelho, servicos: (q.servico||'').split('|').filter(Boolean),
         valor: q.valor ? Number(String(q.valor).replace(',','.')) : null, prazo: q.prazo }) });
-    ok.textContent = r === 'sim' ? '✅ Aprovado! A GamesTec já foi avisada. Obrigado!' : 'Registrado. Obrigado pelo retorno!';
+    if (r === 'sim') {
+      ok.textContent = '✅ Aprovado! Abrindo o WhatsApp da GamesTec...';
+      const msg = 'Olá! Aprovei o orçamento ' + (q.ref || '') + ' (' + (q.aparelho || '') + '). Pode seguir com o serviço!';
+      setTimeout(() => { location.href = 'https://wa.me/5521979610292?text=' + encodeURIComponent(msg); }, 800);
+    } else {
+      ok.textContent = 'Registrado. Obrigado pelo retorno!';
+    }
   } catch (e) { ok.textContent = 'Não consegui enviar. Chama a gente no WhatsApp (21) 97961-0292.'; }
 }
 </script></body></html>`;
