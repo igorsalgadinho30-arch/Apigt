@@ -215,15 +215,56 @@ async function responder(r) {
 main{max-width:560px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:24px}.card{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:16px;margin:12px 0}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
-.aprovado{background:#14532d;color:#86efac}.nao_fechou{background:#450a0a;color:#fca5a5}
+.aprovado,.em_servico{background:#14532d;color:#86efac}.nao_fechou{background:#450a0a;color:#fca5a5}
 .aguardando{background:#3a2f0a;color:#fde68a}.pronto{background:#3b0764;color:#d8b4fe}
-button{width:100%;padding:14px;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-size:16px;font-weight:700}
-small{color:#9fb6c9}</style></head><body><main>
+.entregue{background:#1e3a5f;color:#93c5fd}
+button{padding:12px;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-size:15px;font-weight:700}
+.grande{width:100%;padding:16px;font-size:17px}
+input,select{width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;border-radius:10px;border:1px solid #164e7a;background:#081a2e;color:#eaf6ff;font-size:16px}
+label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acoes button{background:#123a5c;font-size:13px;padding:9px 12px}
+#form{display:none}</style></head><body><main>
 <h1>🎮 APP GT — Orçamentos</h1>
-<button onclick="carregar()">Atualizar</button>
+<button class="grande" onclick="document.getElementById('form').style.display='block'">+ Novo orçamento</button>
+<div id="form" class="card">
+<label>Cliente</label><input id="cliente" placeholder="Nome do cliente">
+<label>Aparelho</label><select id="aparelho">
+<option>PS5</option><option>PS4</option><option>Xbox Series</option><option>Xbox One</option>
+<option>Switch</option><option>Controle PS5</option><option>Controle Xbox</option><option>Controle PS4</option><option>Outro</option></select>
+<label>Serviço</label><input id="servico" placeholder="Ex.: Limpeza completa">
+<label>Valor (R$)</label><input id="valor" inputmode="decimal" placeholder="Ex.: 450">
+<label>Prazo</label><input id="prazo" placeholder="Ex.: 2 dias">
+<button class="grande" onclick="criar()">Criar e gerar link do cliente</button>
+</div>
 <div id="lista"><p>Carregando...</p></div>
 </main><script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+const STATUS = ['aguardando','aprovado','em_servico','pronto','entregue','nao_fechou'];
+async function criar() {
+  const corpo = { cliente: cliente.value, aparelho: aparelho.value,
+    servicos: [servico.value].filter(Boolean),
+    valor: valor.value ? Number(valor.value.replace(',','.')) : null, prazo: prazo.value };
+  const r = await fetch('/api/orcamentos', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) });
+  const o = await r.json();
+  if (!r.ok) { alert(o.erro || 'Erro ao criar'); return; }
+  compartilhar(o);
+  document.getElementById('form').style.display = 'none';
+  carregar();
+}
+function linkCliente(o) {
+  const p = new URLSearchParams({ cliente:o.cliente, aparelho:o.aparelho,
+    servico:(o.servicos||[]).join('|'), valor:o.valor ?? '', prazo:o.prazo || '', ref:o.ref });
+  return location.origin + '/orcamento?' + p;
+}
+function compartilhar(o) {
+  const texto = 'Olá, ' + o.cliente + '! Seu orçamento da GamesTec: ' + linkCliente(o);
+  window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+}
+async function mudarStatus(id, status) {
+  await fetch('/api/orcamentos/' + id + '/status', { method:'PATCH',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status }) });
+  carregar();
+}
 async function carregar() {
   const el = document.getElementById('lista');
   try {
@@ -233,7 +274,11 @@ async function carregar() {
       '<div class="card"><b>' + o.cliente + '</b> <small>' + o.ref + '</small><br>' +
       o.aparelho + ' — ' + (o.servicos || []).join(', ') + '<br>' +
       (o.valor ? 'R$ ' + o.valor + ' ' : '') +
-      '<span class="badge ' + o.status + '">' + o.status.replace('_',' ') + '</span></div>').join('');
+      '<span class="badge ' + o.status + '">' + o.status.replace('_',' ') + '</span>' +
+      '<div class="acoes"><button onclick=\'compartilhar(' + JSON.stringify(o).replace(/'/g,"") + ')\'>Compartilhar</button>' +
+      STATUS.filter(st => st !== o.status).map(st =>
+        '<button onclick="mudarStatus(' + o.id + ',\'' + st + '\')">' + st.replace('_',' ') + '</button>').join('') +
+      '</div></div>').join('');
   } catch (e) { el.innerHTML = '<p>Não consegui carregar. Tenta de novo.</p>'; }
 }
 carregar();
