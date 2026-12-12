@@ -161,7 +161,7 @@ const servidor = http.createServer((req, res) => {
         const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orçamento GamesTec</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#06121f;color:#eaf6ff}
+<style>body{margin:0;font-family:system-ui,sans-serif;color:#eaf6ff;background:radial-gradient(900px 500px at 80% -10%,#0e3a5f 0%,transparent 60%),radial-gradient(700px 420px at -10% 20%,#0a2c4a 0%,transparent 55%),#050f1c}
 main{max-width:480px;margin:0 auto;padding:24px 18px 120px}
 .card{background:#0b1e33;border:1px solid #164e7a;border-radius:16px;padding:20px}
 h1{font-size:22px} .valor{font-size:30px;font-weight:800;color:#38e1ff}
@@ -237,32 +237,32 @@ async function responder(r) {
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.png">
 <meta name="theme-color" content="#06121f">
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#06121f;color:#eaf6ff}
+<style>body{margin:0;font-family:system-ui,sans-serif;color:#eaf6ff;background:radial-gradient(900px 500px at 80% -10%,#0e3a5f 0%,transparent 60%),radial-gradient(700px 420px at -10% 20%,#0a2c4a 0%,transparent 55%),#050f1c}
 main{max-width:560px;margin:0 auto;padding:18px 16px 110px}
-.topo{display:flex;align-items:center;gap:12px}.topo img{width:52px;height:52px;border-radius:12px}
-h1{font-size:24px;margin:0}.sub{color:#9fb6c9;font-size:13px}
+.topo{display:flex;align-items:center;gap:12px}.topo img{width:64px;height:64px;border-radius:16px;box-shadow:0 0 22px #38e1ff55}
+h1{font-size:30px;margin:0;letter-spacing:.5px}.sub{color:#9fb6c9;font-size:13px}
 .placar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
-.placar div{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:12px;text-align:center}
+.placar div{background:#102a47;border:1px solid #1b4d78;border-radius:18px;padding:14px 8px;text-align:center}
 .placar b{font-size:24px;color:#38e1ff;display:block}.placar span{font-size:12px;color:#9fb6c9}
 .meta{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:14px;margin-bottom:16px}
 .barra{height:12px;background:#123a5c;border-radius:999px;overflow:hidden;margin-top:8px}
 .barra i{display:block;height:100%;background:linear-gradient(90deg,#0ea5e9,#38e1ff)}
-.card{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:16px;margin:12px 0}
-.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.card{background:linear-gradient(160deg,#0d2440,#081a2e);border:1px solid #1b4d78;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0007,inset 0 1px 0 #ffffff14}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700}
 .aprovado,.em_servico{background:#14532d;color:#86efac}.nao_fechou{background:#450a0a;color:#fca5a5}
 .aguardando{background:#3a2f0a;color:#fde68a}.pronto{background:#3b0764;color:#d8b4fe}
 .entregue{background:#1e3a5f;color:#93c5fd}
-button{padding:12px;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-size:15px;font-weight:700}
+button{padding:12px;border:0;border-radius:14px;background:#0ea5e9;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
 .grande{width:100%;padding:16px;font-size:17px}
-input,select{width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;border-radius:10px;border:1px solid #164e7a;background:#081a2e;color:#eaf6ff;font-size:16px}
+input,select{width:100%;box-sizing:border-box;padding:14px;margin:6px 0 12px;border-radius:14px;border:1px solid #1b4d78;background:#071627;color:#eaf6ff;font-size:16px}
 label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 .servicos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
-.servicos label{display:flex;gap:8px;align-items:center;background:#081a2e;border:1px solid #164e7a;border-radius:10px;padding:10px;color:#eaf6ff}
+.servicos label{display:flex;gap:8px;align-items:center;background:#071627;border:1px solid #1b4d78;border-radius:14px;padding:12px;color:#eaf6ff}
 .servicos input{width:auto;margin:0}
 .filtros{display:flex;gap:8px;overflow-x:auto;margin:14px 0;padding-bottom:4px}
-.filtros button{background:#123a5c;white-space:nowrap;font-size:13px;padding:9px 14px}
+.filtros button{background:#102a47;border:1px solid #1b4d78;white-space:nowrap;font-size:13px;padding:10px 16px;border-radius:999px}
 .filtros button.ativo{background:#0ea5e9}
-.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acoes button{background:#123a5c;font-size:13px;padding:9px 12px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acoes button{background:#14365a;border:1px solid #1f5585;font-size:13px;padding:10px 13px;border-radius:999px}
 #form{display:none}
 #gt{position:fixed;right:16px;bottom:16px;width:64px;height:64px;border-radius:50%;border:3px solid #38e1ff;background:#0b1e33;overflow:hidden;box-shadow:0 0 18px #0ea5e988;cursor:pointer}
 #gt img{width:100%;height:100%;object-fit:cover}
