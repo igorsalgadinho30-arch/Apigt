@@ -460,15 +460,23 @@ carregar();
         return res.end(html);
       }
 
+      const fotoSite = url.pathname.match(/^\/(foto-controle|foto-tmr|foto-placa)\.jpg$/);
+      if (req.method === 'GET' && fotoSite) {
+        const fs2 = require('fs'); const path2 = require('path');
+        const arq = path2.join(__dirname, fotoSite[1] + '.jpg');
+        if (fs2.existsSync(arq)) { res.writeHead(200, {'Content-Type':'image/jpeg'}); return res.end(fs2.readFileSync(arq)); }
+        return erro(res, 404, 'foto nao encontrada');
+      }
       if (req.method === 'GET' && (url.pathname === '/site' || url.pathname === '/')) {
         const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GamesTec — Peça seu orçamento</title>
 <link rel="icon" href="/icon.png">
-<style>body{margin:0;font-family:system-ui,sans-serif;color:#eaf6ff;background:radial-gradient(900px 500px at 80% -10%,#0e3a5f 0%,transparent 60%),#050f1c}
-main{max-width:560px;margin:0 auto;padding:22px 16px 110px}
-.topo{display:flex;align-items:center;gap:12px}.topo img{width:58px;height:58px;border-radius:14px;box-shadow:0 0 22px #38e1ff55}
-h1{font-size:26px;margin:0}.sub{color:#9fb6c9;font-size:14px}
+<style>body{margin:0;font-family:system-ui,sans-serif;color:#eaf6ff;background:radial-gradient(900px 500px at 80% -10%,#0e3a5f 0%,transparent 60%),radial-gradient(700px 420px at -10% 30%,#0a2c4a 0%,transparent 55%),#050f1c}
+main{max-width:560px;margin:0 auto;padding:22px 16px 120px}
+.topo{display:flex;align-items:center;gap:12px}.topo img{width:60px;height:60px;border-radius:14px;box-shadow:0 0 22px #38e1ff55}
+h1{font-size:28px;margin:0;text-transform:uppercase;letter-spacing:.5px}.sub{color:#9fb6c9;font-size:14px}
+h2{font-size:20px;margin:26px 0 10px;text-transform:uppercase}
 .card{background:linear-gradient(160deg,#0d2440,#081a2e);border:1px solid #1b4d78;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0007}
 button{padding:14px;border:0;border-radius:14px;background:#0ea5e9;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
 .grande{width:100%;padding:17px;font-size:17px;background:linear-gradient(90deg,#22d3ee,#38e1ff);color:#04263b}
@@ -478,17 +486,26 @@ label{font-size:14px;color:#9fb6c9}
 .opcoes label{display:flex;gap:8px;align-items:center;background:#071627;border:1px solid #1b4d78;border-radius:999px;padding:12px 14px;color:#cfe6f7;cursor:pointer}
 .opcoes label:has(input:checked){background:#0ea5e9;border-color:#38e1ff;color:#04263b;font-weight:700}
 .opcoes input{width:auto;margin:0;accent-color:#04263b}
-#gt{position:fixed;right:16px;bottom:16px;width:64px;height:64px;border-radius:50%;border:3px solid #38e1ff;background:#0b1e33;overflow:hidden;box-shadow:0 0 18px #0ea5e988;cursor:pointer}
+.galeria{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.galeria figure{margin:0}.galeria img{width:100%;height:110px;object-fit:cover;border-radius:14px;border:1px solid #1b4d78}
+.galeria figcaption{font-size:11px;color:#9fb6c9;text-align:center;margin-top:4px}
+.avaliacao{color:#fde68a;font-weight:700}
+.depo{border-top:1px solid #1b4d78;padding:12px 0}.depo:first-of-type{border-top:0}
+.depo b{color:#38e1ff}.depo p{margin:4px 0;color:#cfe6f7}
+.passo{display:flex;gap:12px;margin:12px 0}.passo i{flex:none;width:34px;height:34px;border-radius:50%;background:#0ea5e9;color:#04263b;font-weight:800;display:flex;align-items:center;justify-content:center;font-style:normal}
+#gt{position:fixed;right:16px;bottom:16px;width:66px;height:66px;border-radius:50%;border:3px solid #38e1ff;background:#0b1e33;overflow:hidden;box-shadow:0 0 18px #0ea5e988;cursor:pointer;z-index:5}
 #gt img{width:100%;height:100%;object-fit:cover}
-#balao{position:fixed;right:16px;bottom:92px;background:#fff;color:#123;border-radius:14px;padding:12px 14px;max-width:240px;font-size:14px;box-shadow:0 8px 24px #0008}
+#balao{position:fixed;right:16px;bottom:94px;background:#fff;color:#123;border-radius:14px;padding:12px 14px;max-width:240px;font-size:14px;box-shadow:0 8px 24px #0008;z-index:5}
+#chat{display:none;position:fixed;right:16px;bottom:94px;width:min(330px,calc(100vw - 32px));background:#0b1e33;border:1px solid #1b4d78;border-radius:18px;padding:16px;box-shadow:0 12px 32px #000a;z-index:6}
+#chat button{width:100%;margin-top:8px;background:#123a5c;font-size:14px;text-align:left}
 .contatos{text-align:center;color:#9fb6c9;font-size:13px;margin-top:22px;line-height:1.9}
-.contatos a{color:#38e1ff;text-decoration:none}
-.avaliacao{color:#fde68a;font-weight:700}</style></head><body><main>
+.contatos a{color:#38e1ff;text-decoration:none}</style></head><body><main>
 <div class="topo"><img src="/icon.png" alt="GT"><div>
 <h1>GamesTec</h1><div class="sub">Assistência técnica de video games — Araruama/RJ</div></div></div>
-<div class="card"><b>Peça seu orçamento</b>
-<p style="color:#9fb6c9">Escolha o aparelho, marque o problema e envie. A gente recebe na hora e responde no seu WhatsApp. Valores a consultar.</p>
+<div class="card"><b>Seu console ou controle com problema?</b>
+<p style="color:#9fb6c9">Drift, superaquecimento, limpeza, analógicos Hall Effect e TMR. Peça o orçamento aqui embaixo: a gente recebe na hora e responde no seu WhatsApp. Valores a consultar.</p>
 <p class="avaliacao">⭐ 4,9 no Google — 34 avaliações</p></div>
+<h2>Peça seu orçamento</h2>
 <div class="card">
 <label>Seu nome</label><input id="nome" placeholder="Como podemos te chamar?">
 <label>Seu WhatsApp</label><input id="fone" inputmode="tel" placeholder="(21) 99999-9999">
@@ -500,16 +517,47 @@ label{font-size:14px;color:#9fb6c9}
 <label>Algo mais?</label><input id="obs" placeholder="Conta pra gente (opcional)">
 <button class="grande" onclick="enviar()">Enviar pedido</button>
 <p id="msg" style="text-align:center"></p></div>
+<h2>Por dentro da bancada</h2>
+<div class="galeria">
+<figure><img src="/foto-controle.jpg" alt="Controle PS5"><figcaption>Foto real da loja</figcaption></figure>
+<figure><img src="/foto-tmr.jpg" alt="Analógico TMR verde"><figcaption>Foto real da loja</figcaption></figure>
+<figure><img src="/foto-placa.jpg" alt="Placa com TMR"><figcaption>Foto real da loja</figcaption></figure></div>
+<h2>Como funciona</h2>
+<div class="card">
+<div class="passo"><i>1</i><div><b>Você pede o orçamento</b><br><span style="color:#9fb6c9">Escolhe o aparelho e marca o problema aqui no site.</span></div></div>
+<div class="passo"><i>2</i><div><b>A gente responde no WhatsApp</b><br><span style="color:#9fb6c9">Com o valor e o prazo, sem compromisso.</span></div></div>
+<div class="passo"><i>3</i><div><b>Você traz o aparelho</b><br><span style="color:#9fb6c9">Estrada São Bento, 293, L1, Hawaii, Araruama/RJ.</span></div></div></div>
+<h2>Quem já consertou, recomenda</h2>
+<div class="card"><p class="avaliacao">⭐ 4,9 no Google — 34 avaliações</p>
+<div class="depo"><b>Louise Sperduto</b><p>“Ótimo profissional, honesto e super educado. Pode confiar no trabalho dele!”</p></div>
+<div class="depo"><b>Pedro Leite Vlad</b><p>“Muito bom lugar, o técnico é muito gente boa e bem transparente. Salvou meu 3ds e fez um ótimo serviço.”</p></div>
+<div class="depo"><b>Miguel Viana</b><p>“Levei meu PS5 para a Gamestec e o atendimento foi excelente do início ao fim. Diagnóstico rápido, explicou claramente o problema e o conserto ficou perfeito.”</p></div>
+<div class="depo"><b>Victor Nunes</b><p>“O serviço é de ótima qualidade e o preço é justo.”</p></div>
+<div class="depo"><b>Ana Paula Santana Marques</b><p>“Excelente trabalho, muito eficiente no serviço e entrega no prazo combinado. Muito satisfeita.”</p></div></div>
 <div class="contatos">📷 <a href="https://www.instagram.com/gamestecoficial/">@gamestecoficial</a><br>
 📞 <a href="https://wa.me/5521979610292">(21) 97961-0292</a><br>
-📍 Estrada São Bento, 293, L1, Hawaii, Araruama/RJ</div>
+📍 Estrada São Bento, 293, L1, Hawaii, Araruama/RJ<br>
+<a href="https://www.google.com/maps/search/?api=1&query=Estrada+S%C3%A3o+Bento+293+L1+Hawaii+Araruama+RJ">Ver no mapa</a></div>
 </main>
 <div id="balao">Oi, eu sou o GT! Como posso ajudar?</div>
-<div id="gt" onclick="alert('GT ajuda: escolha o aparelho, marque o problema e toque em Enviar pedido. A GamesTec recebe na hora!')"><img src="/gt.png" alt="GT"></div>
+<div id="chat"><b>GT · GamesTec</b> <span style="color:#86efac">● Online</span>
+<p id="resposta" style="color:#cfe6f7">Toca numa dúvida que eu respondo:</p>
+<button onclick="responder('Drift é quando o analógico mexe sozinho. A gente troca por Hall Effect ou TMR, sensor magnético sem contato, que não volta a dar drift.')">Meu controle está com drift</button>
+<button onclick="responder('A limpeza completa inclui troca de pasta térmica ou metal líquido, conforme o aparelho. Valor a consultar no orçamento.')">Como é a limpeza?</button>
+<button onclick="responder('Os valores são a consultar: monta o pedido aqui no site que a gente responde no seu WhatsApp com valor e prazo.')">Quanto custa?</button>
+<button onclick="responder('Estamos na Estrada São Bento, 293, L1, Hawaii, Araruama/RJ.')">Onde fica a loja?</button>
+<button style="background:#22c55e;color:#06281a;text-align:center" onclick="location.href='https://wa.me/5521979610292'">Chamar no WhatsApp</button></div>
+<div id="gt" onclick="abrirChat()"><img src="/gt.png" alt="GT"></div>
 <script>
 const PROBLEMAS = ['Drift nos analógicos','Limpeza / manutenção','Esquentando / barulho','Não liga','Botões falhando','Bateria fraca','Não carrega','Fonte','Cooler','Carcaça quebrada','Outro problema'];
 document.getElementById('problemas').innerHTML = PROBLEMAS.map(p =>
   '<label><input type="checkbox" value="' + p + '">' + p + '</label>').join('');
+function abrirChat() {
+  const c = document.getElementById('chat');
+  c.style.display = c.style.display === 'block' ? 'none' : 'block';
+  document.getElementById('balao').style.display = 'none';
+}
+function responder(t) { document.getElementById('resposta').textContent = t; }
 async function enviar() {
   const marcados = [...document.querySelectorAll('#problemas input:checked')].map(i => i.value);
   if (!nome.value || !fone.value) { msg.textContent = 'Preenche seu nome e WhatsApp pra gente responder.'; return; }
