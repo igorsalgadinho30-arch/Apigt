@@ -305,8 +305,9 @@ label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 <div id="form" class="card">
 <label>Cliente</label><input id="cliente" placeholder="Nome do cliente">
 <label>Aparelho</label><select id="aparelho">
-<option>PS5</option><option>PS4</option><option>Xbox Series</option><option>Xbox One</option>
-<option>Switch</option><option>Controle PS5</option><option>Controle Xbox</option><option>Controle PS4</option><option>Outro</option></select>
+<option>Console PS5</option><option>Controle PS5</option><option>Console PS4</option><option>Controle PS4</option>
+<option>Console Xbox Series</option><option>Console Xbox One</option><option>Controle Xbox</option>
+<option>Console Switch</option><option>Controle Switch</option><option>Outro</option></select>
 <label>Serviços</label><div class="servicos" id="servicos"></div>
 <label>Outro serviço</label><input id="outro" placeholder="Se não estiver na lista">
 <label>Valor (R$)</label><input id="valor" inputmode="decimal" placeholder="Ex.: 450">
@@ -328,7 +329,7 @@ label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 <div id="gt" onclick="ajuda()"><img src="/gt.png" alt="GT"></div>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
-const SERVICOS = ['Limpeza completa','Troca de pasta térmica','Troca de metal líquido','Analógicos TMR','Analógicos Hall Effect','Drift','Botões','Gatilhos','Bateria','Conector de carga','Não liga','Superaquecimento / barulho','Diagnóstico'];
+const SERVICOS = ['Limpeza completa','Troca de pasta térmica','Troca de metal líquido','Analógicos TMR','Analógicos Hall Effect','Drift','Botões','Gatilhos','Bateria','Carcaça','Conector de carga','Fonte','Cooler','Não liga','Superaquecimento / barulho','Diagnóstico'];
 const STATUS = ['aguardando','aprovado','em_servico','pronto','entregue','nao_fechou'];
 const ROTULO = { aguardando:'Aguardando', aprovado:'Aprovado', em_servico:'Em serviço', pronto:'Pronto', entregue:'Entregue', nao_fechou:'Não fechou' };
 let filtro = 'todos', dados = [];
