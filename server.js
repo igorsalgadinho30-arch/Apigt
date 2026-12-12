@@ -12,8 +12,9 @@ if (process.env.DATABASE_URL) {
     id SERIAL PRIMARY KEY, cliente TEXT NOT NULL, aparelho TEXT NOT NULL,
     servicos JSONB DEFAULT '[]', valor NUMERIC, prazo TEXT, origem TEXT DEFAULT 'site',
     status TEXT DEFAULT 'aguardando', resposta TEXT,
-    criado_em TIMESTAMPTZ DEFAULT now(), respondido_em TIMESTAMPTZ, ref TEXT UNIQUE)`)
+    criado_em TIMESTAMPTZ DEFAULT now(), respondido_em TIMESTAMPTZ, ref TEXT UNIQUE, obs TEXT)`)
     .then(() => pool.query('ALTER TABLE orcamentos ADD COLUMN IF NOT EXISTS ref TEXT UNIQUE'))
+    .then(() => pool.query('ALTER TABLE orcamentos ADD COLUMN IF NOT EXISTS obs TEXT'))
     .then(() => console.log('Banco conectado e tabela pronta'))
     .catch(e => console.error('Erro no banco:', e.message));
 }
@@ -24,7 +25,7 @@ const salvarLocal = () => fs.writeFileSync(DB, JSON.stringify(local, null, 2));
 const ref = id => 'GT-' + String(id).padStart(4, '0');
 const formatar = o => ({ id: o.id, ref: o.ref || ref(o.id), cliente: o.cliente, aparelho: o.aparelho,
   servicos: o.servicos || [], valor: o.valor == null ? null : Number(o.valor),
-  prazo: o.prazo, origem: o.origem, status: o.status, resposta: o.resposta,
+  prazo: o.prazo, origem: o.origem, obs: o.obs || null, status: o.status, resposta: o.resposta,
   criadoEm: o.criado_em || o.criadoEm, respondidoEm: o.respondido_em || o.respondidoEm });
 
 function enviar(res, codigo, obj) {
@@ -114,6 +115,12 @@ const servidor = http.createServer((req, res) => {
       }
 
 
+      const excluir = url.pathname.match(/^\/api\/orcamentos\/(\d+)$/);
+      if (req.method === 'DELETE' && excluir && pool) {
+        await pool.query('DELETE FROM orcamentos WHERE id = $1', [excluir[1]]);
+        return enviar(res, 200, { ok: true });
+      }
+
       // POST /api/resposta {ref, resposta, cliente, aparelho, servicos, valor, prazo}
       if (req.method === 'POST' && url.pathname === '/api/resposta') {
         if (!dados.ref || !['sim','nao'].includes(dados.resposta))
@@ -200,6 +207,12 @@ async function responder(r) {
         if (fs2.existsSync(arq)) { res.writeHead(200, {'Content-Type':'image/png'}); return res.end(fs2.readFileSync(arq)); }
         return erro(res, 404, 'icone nao encontrado');
       }
+      if (req.method === 'GET' && url.pathname === '/gt.png') {
+        const fs2 = require('fs'); const path2 = require('path');
+        const arq = path2.join(__dirname, 'gt.png');
+        if (fs2.existsSync(arq)) { res.writeHead(200, {'Content-Type':'image/png'}); return res.end(fs2.readFileSync(arq)); }
+        return erro(res, 404, 'mascote nao encontrado');
+      }
       if (req.method === 'GET' && url.pathname === '/sw.js') {
         res.writeHead(200, {'Content-Type':'application/javascript'});
         return res.end("self.addEventListener('fetch', e => {});");
@@ -247,13 +260,33 @@ label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 .contatos a{color:#38e1ff;text-decoration:none}</style></head><body><main>
 <div class="topo"><img src="/icon.png" alt="GT"><div>
 <h1>APP GT</h1><div class="sub">Orçamentos e serviços da GamesTec</div></div></div>
-<div class="placar">
+<div class="card">
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<a href="https://www.instagram.com/gamestecoficial/" style="flex:1;text-align:center;background:#123a5c;color:#eaf6ff;padding:14px;border-radius:12px;text-decoration:none;font-weight:700">@gamestecoficial</a>
+<a href="tel:+5521979610292" style="flex:1;text-align:center;background:#123a5c;color:#eaf6ff;padding:14px;border-radius:12px;text-decoration:none;font-weight:700">(21) 97961-0292</a>
+<a href="https://wa.me/5521979610292" style="background:#22c55e;color:#06281a;padding:14px 18px;border-radius:12px;text-decoration:none;font-weight:800">WhatsApp</a></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px">
+<div><b>Endereço:</b> <span style="color:#9fb6c9">Estrada São Bento, 293, L1, Hawaii, Araruama/RJ</span></div>
+<a href="https://www.google.com/maps/search/?api=1&query=Estrada+S%C3%A3o+Bento+293+L1+Hawaii+Araruama+RJ" style="border:1px solid #38e1ff;color:#38e1ff;padding:12px 16px;border-radius:12px;text-decoration:none;font-weight:700;white-space:nowrap">Ver no mapa</a></div></div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;color:#9fb6c9"><span id="pSemana"></span><span>Meta: 10 serviços</span></div>
+<div style="margin:10px 0"><b id="pFechados" style="font-size:56px;color:#38e1ff">-</b>
+<span style="font-size:26px;color:#9fb6c9"> / 10 serviços fechados</span></div>
+<div id="pSegmentos" style="display:flex;gap:6px"></div>
+<p id="pFaltam" style="color:#9fb6c9"></p>
+<div class="placar" style="margin:0">
+<div><span>Orçamentos</span><b id="pOrc2">-</b></div>
+<div><span>Conversão</span><b id="pConv">-</b></div>
+<div><span>Aguardando resposta</span><b id="pAguard2" style="color:#fde68a">-</b></div></div>
+<p style="color:#9fb6c9">De onde vieram: <span id="pOrigem"></span></p>
+<p style="color:#9fb6c9">Valores informados nos serviços fechados:<br>
+<b id="pValores" style="color:#eaf6ff;font-size:20px"></b></p></div>
+<div class="placar" style="display:none">
 <div><b id="pServicos">-</b><span>serviços na semana</span></div>
 <div><b id="pOrcamentos">-</b><span>orçamentos</span></div>
 <div><b id="pAguardando">-</b><span>aguardando</span></div></div>
-<div class="meta"><b>Meta: 10 serviços por semana</b> <span id="pMeta"></span>
-<div class="barra"><i id="pBarra" style="width:0%"></i></div></div>
-<button class="grande" onclick="document.getElementById('form').style.display='block';window.scrollTo(0,0)">+ Novo orçamento</button>
+
+<button class="grande" style="background:linear-gradient(90deg,#22d3ee,#38e1ff);color:#04263b" onclick="document.getElementById('form').style.display='block';window.scrollTo(0,0)">+ Novo orçamento</button>
 <div id="form" class="card">
 <label>Cliente</label><input id="cliente" placeholder="Nome do cliente">
 <label>Aparelho</label><select id="aparelho">
@@ -263,6 +296,10 @@ label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 <label>Outro serviço</label><input id="outro" placeholder="Se não estiver na lista">
 <label>Valor (R$)</label><input id="valor" inputmode="decimal" placeholder="Ex.: 450">
 <label>Prazo</label><input id="prazo" placeholder="Ex.: 2 dias">
+<label>Origem</label><select id="origem">
+<option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option>
+<option value="site">Site</option><option value="indicacao">Indicação</option><option value="loja">Loja</option></select>
+<label>Observação</label><input id="obs" placeholder="Algo importante sobre o serviço">
 <button class="grande" onclick="criar()">Registrar e compartilhar</button>
 <button class="grande" style="background:#123a5c;margin-top:8px" onclick="document.getElementById('form').style.display='none'">Cancelar</button>
 </div>
@@ -273,7 +310,7 @@ label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 📍 Estrada São Bento, 293, L1, Hawaii, Araruama/RJ</div>
 </main>
 <div id="balao">Oi, eu sou o GT! Como posso ajudar?<button onclick="document.getElementById('balao').style.display='none'">×</button></div>
-<div id="gt" onclick="ajuda()"><img src="/icon.png" alt="GT"></div>
+<div id="gt" onclick="ajuda()"><img src="/gt.png" alt="GT"></div>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 const SERVICOS = ['Limpeza completa','Troca de pasta térmica','Troca de metal líquido','Analógicos TMR','Analógicos Hall Effect','Drift','Botões','Gatilhos','Bateria','Conector de carga','Não liga','Superaquecimento / barulho','Diagnóstico'];
@@ -287,7 +324,7 @@ async function criar() {
   const marcados = [...document.querySelectorAll('#servicos input:checked')].map(i => i.value);
   if (outro.value) marcados.push(outro.value);
   const corpo = { cliente: cliente.value, aparelho: aparelho.value, servicos: marcados,
-    valor: valor.value ? Number(valor.value.replace(',','.')) : null, prazo: prazo.value };
+    valor: valor.value ? Number(valor.value.replace(',','.')) : null, prazo: prazo.value, origem: origem.value, obs: obs.value };
   const r = await fetch('/api/orcamentos', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) });
   const o = await r.json();
   if (!r.ok) { alert(o.erro || 'Erro ao criar'); return; }
@@ -302,6 +339,11 @@ function linkCliente(o) {
 function compartilhar(o) {
   const texto = 'Olá, ' + o.cliente + '! Seu orçamento da GamesTec: ' + linkCliente(o);
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+}
+function copiar(o) { navigator.clipboard.writeText(linkCliente(o)); alert('Link copiado!'); }
+async function excluir(id) {
+  if (!confirm('Excluir este orçamento?')) return;
+  await fetch('/api/orcamentos/' + id, { method: 'DELETE' }); carregar();
 }
 async function mudarStatus(id, status) {
   await fetch('/api/orcamentos/' + id + '/status', { method:'PATCH',
@@ -319,12 +361,36 @@ function render() {
   pServicos.textContent = fechados;
   pOrcamentos.textContent = semana.length;
   pAguardando.textContent = dados.filter(o => o.status === 'aguardando').length;
-  pMeta.textContent = '— ' + fechados + '/10';
-  pBarra.style.width = Math.min(100, fechados * 10) + '%';
+  const seg2 = new Date(); seg2.setDate(seg2.getDate() - ((seg2.getDay() + 6) % 7));
+  const dom = new Date(seg2); dom.setDate(seg2.getDate() + 6);
+  const fmt = d => String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0');
+  pSemana.textContent = 'Esta semana · ' + fmt(seg2) + ' a ' + fmt(dom);
+  pFechados.textContent = fechados;
+  pSegmentos.innerHTML = Array.from({length:10}, (_,i) =>
+    '<i style="flex:1;height:12px;border-radius:999px;background:' + (i < fechados ? '#38e1ff' : '#123a5c') + '"></i>').join('');
+  pFaltam.textContent = fechados >= 10 ? 'Meta batida! 🎉' : 'Faltam ' + (10 - fechados) + ' serviços para bater a meta.';
+  pOrc2.textContent = semana.length;
+  pConv.textContent = semana.length ? Math.round(fechados / semana.length * 100) + '%' : '0%';
+  pAguard2.textContent = dados.filter(o => o.status === 'aguardando').length;
+  pOrigem.textContent = 'WhatsApp ' + semana.length;
+  const total = semana.filter(o => ['aprovado','em_servico','pronto','entregue'].includes(o.status))
+    .reduce((t,o) => t + (o.valor || 0), 0);
+  pValores.textContent = total.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
   filtros.innerHTML = ['todos', ...STATUS].map(f =>
     '<button class="' + (filtro === f ? 'ativo' : '') + '" onclick="filtrar(\\'' + f + '\\')">' +
     (f === 'todos' ? 'Todos' : ROTULO[f]) + '</button>').join('');
   const visiveis = dados.filter(o => filtro === 'todos' || o.status === filtro).slice().reverse();
+  const semanas = {};
+  dados.forEach(o => { const d = new Date(o.criadoEm); const seg = new Date(d);
+    seg.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const chave = seg.toISOString().slice(0,10);
+    semanas[chave] = semanas[chave] || { total:0, fechados:0 };
+    semanas[chave].total++;
+    if (['aprovado','em_servico','pronto','entregue'].includes(o.status)) semanas[chave].fechados++; });
+  const historico = '<div class="card"><b>Histórico semanal</b>' +
+    Object.keys(semanas).sort().reverse().map(k =>
+      '<div style="display:flex;justify-content:space-between;color:#9fb6c9;margin-top:8px"><span>Semana de ' +
+      k.split('-').reverse().slice(0,2).join('/') + '</span><span>' + semanas[k].fechados +
+      ' fechados de ' + semanas[k].total + ' orçamentos</span></div>').join('') + '</div>';
   lista.innerHTML = visiveis.length ? visiveis.map(o =>
     '<div class="card"><b>' + o.cliente + '</b> <small>' + o.ref + '</small><br>' +
     o.aparelho + ' — ' + (o.servicos || []).join(', ') + '<br>' +
@@ -334,7 +400,7 @@ function render() {
     '<div class="acoes"><button onclick=\\'compartilhar(' + JSON.stringify(o).replace(/'/g,'') + ')\\'>Compartilhar com o cliente</button>' +
     STATUS.filter(st => st !== o.status).map(st =>
       '<button onclick="mudarStatus(' + o.id + ',\\'' + st + '\\')">' + ROTULO[st] + '</button>').join('') +
-    '</div></div>').join('') : '<p>Nenhum orçamento aqui ainda.</p>';
+    '</div></div>').join('') + historico : '<p>Nenhum orçamento aqui ainda.</p>' + historico;
 }
 async function carregar() {
   try { const r = await fetch('/api/orcamentos'); dados = await r.json(); render(); }
