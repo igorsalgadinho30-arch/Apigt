@@ -212,8 +212,16 @@ async function responder(r) {
 <link rel="icon" href="/icon.png">
 <meta name="theme-color" content="#06121f">
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#06121f;color:#eaf6ff}
-main{max-width:560px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:24px}.card{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:16px;margin:12px 0}
+main{max-width:560px;margin:0 auto;padding:18px 16px 110px}
+.topo{display:flex;align-items:center;gap:12px}.topo img{width:52px;height:52px;border-radius:12px}
+h1{font-size:24px;margin:0}.sub{color:#9fb6c9;font-size:13px}
+.placar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
+.placar div{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:12px;text-align:center}
+.placar b{font-size:24px;color:#38e1ff;display:block}.placar span{font-size:12px;color:#9fb6c9}
+.meta{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:14px;margin-bottom:16px}
+.barra{height:12px;background:#123a5c;border-radius:999px;overflow:hidden;margin-top:8px}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,#0ea5e9,#38e1ff)}
+.card{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:16px;margin:12px 0}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
 .aprovado,.em_servico{background:#14532d;color:#86efac}.nao_fechou{background:#450a0a;color:#fca5a5}
 .aguardando{background:#3a2f0a;color:#fde68a}.pronto{background:#3b0764;color:#d8b4fe}
@@ -222,34 +230,69 @@ button{padding:12px;border:0;border-radius:12px;background:#0ea5e9;color:#fff;fo
 .grande{width:100%;padding:16px;font-size:17px}
 input,select{width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;border-radius:10px;border:1px solid #164e7a;background:#081a2e;color:#eaf6ff;font-size:16px}
 label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
+.servicos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+.servicos label{display:flex;gap:8px;align-items:center;background:#081a2e;border:1px solid #164e7a;border-radius:10px;padding:10px;color:#eaf6ff}
+.servicos input{width:auto;margin:0}
+.filtros{display:flex;gap:8px;overflow-x:auto;margin:14px 0;padding-bottom:4px}
+.filtros button{background:#123a5c;white-space:nowrap;font-size:13px;padding:9px 14px}
+.filtros button.ativo{background:#0ea5e9}
 .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acoes button{background:#123a5c;font-size:13px;padding:9px 12px}
-#form{display:none}</style></head><body><main>
-<h1>🎮 APP GT — Orçamentos</h1>
-<button class="grande" onclick="document.getElementById('form').style.display='block'">+ Novo orçamento</button>
+#form{display:none}
+#gt{position:fixed;right:16px;bottom:16px;width:64px;height:64px;border-radius:50%;border:3px solid #38e1ff;background:#0b1e33;overflow:hidden;box-shadow:0 0 18px #0ea5e988;cursor:pointer}
+#gt img{width:100%;height:100%;object-fit:cover}
+#gt::after{content:'';position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#22c55e;border:2px solid #06121f}
+#balao{position:fixed;right:16px;bottom:92px;background:#fff;color:#123;border-radius:14px;padding:12px 14px;max-width:240px;font-size:14px;box-shadow:0 8px 24px #0008}
+#balao button{background:none;color:#123;padding:0 0 0 8px;font-size:16px}
+.contatos{text-align:center;color:#9fb6c9;font-size:13px;margin-top:24px;line-height:1.9}
+.contatos a{color:#38e1ff;text-decoration:none}</style></head><body><main>
+<div class="topo"><img src="/icon.png" alt="GT"><div>
+<h1>APP GT</h1><div class="sub">Orçamentos e serviços da GamesTec</div></div></div>
+<div class="placar">
+<div><b id="pServicos">-</b><span>serviços na semana</span></div>
+<div><b id="pOrcamentos">-</b><span>orçamentos</span></div>
+<div><b id="pAguardando">-</b><span>aguardando</span></div></div>
+<div class="meta"><b>Meta: 10 serviços por semana</b> <span id="pMeta"></span>
+<div class="barra"><i id="pBarra" style="width:0%"></i></div></div>
+<button class="grande" onclick="document.getElementById('form').style.display='block';window.scrollTo(0,0)">+ Novo orçamento</button>
 <div id="form" class="card">
 <label>Cliente</label><input id="cliente" placeholder="Nome do cliente">
 <label>Aparelho</label><select id="aparelho">
 <option>PS5</option><option>PS4</option><option>Xbox Series</option><option>Xbox One</option>
 <option>Switch</option><option>Controle PS5</option><option>Controle Xbox</option><option>Controle PS4</option><option>Outro</option></select>
-<label>Serviço</label><input id="servico" placeholder="Ex.: Limpeza completa">
+<label>Serviços</label><div class="servicos" id="servicos"></div>
+<label>Outro serviço</label><input id="outro" placeholder="Se não estiver na lista">
 <label>Valor (R$)</label><input id="valor" inputmode="decimal" placeholder="Ex.: 450">
 <label>Prazo</label><input id="prazo" placeholder="Ex.: 2 dias">
-<button class="grande" onclick="criar()">Criar e gerar link do cliente</button>
+<button class="grande" onclick="criar()">Registrar e compartilhar</button>
+<button class="grande" style="background:#123a5c;margin-top:8px" onclick="document.getElementById('form').style.display='none'">Cancelar</button>
 </div>
+<div class="filtros" id="filtros"></div>
 <div id="lista"><p>Carregando...</p></div>
-</main><script>
+<div class="contatos">📷 <a href="https://www.instagram.com/gamestecoficial/">@gamestecoficial</a><br>
+📞 <a href="https://wa.me/5521979610292">(21) 97961-0292</a><br>
+📍 Estrada São Bento, 293, L1, Hawaii, Araruama/RJ</div>
+</main>
+<div id="balao">Oi, eu sou o GT! Como posso ajudar?<button onclick="document.getElementById('balao').style.display='none'">×</button></div>
+<div id="gt" onclick="ajuda()"><img src="/icon.png" alt="GT"></div>
+<script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+const SERVICOS = ['Limpeza completa','Troca de pasta térmica','Troca de metal líquido','Analógicos TMR','Analógicos Hall Effect','Drift','Botões','Gatilhos','Bateria','Conector de carga','Não liga','Superaquecimento / barulho','Diagnóstico'];
 const STATUS = ['aguardando','aprovado','em_servico','pronto','entregue','nao_fechou'];
+const ROTULO = { aguardando:'Aguardando', aprovado:'Aprovado', em_servico:'Em serviço', pronto:'Pronto', entregue:'Entregue', nao_fechou:'Não fechou' };
+let filtro = 'todos', dados = [];
+document.getElementById('servicos').innerHTML = SERVICOS.map(s =>
+  '<label><input type="checkbox" value="' + s + '">' + s + '</label>').join('');
+function ajuda() { alert('GT ajuda:\\n1. Toque em + Novo orçamento e marque aparelho e serviços.\\n2. Compartilhe o link com o cliente.\\n3. Ele aperta Sim ou Não e a resposta aparece aqui.'); }
 async function criar() {
-  const corpo = { cliente: cliente.value, aparelho: aparelho.value,
-    servicos: [servico.value].filter(Boolean),
+  const marcados = [...document.querySelectorAll('#servicos input:checked')].map(i => i.value);
+  if (outro.value) marcados.push(outro.value);
+  const corpo = { cliente: cliente.value, aparelho: aparelho.value, servicos: marcados,
     valor: valor.value ? Number(valor.value.replace(',','.')) : null, prazo: prazo.value };
   const r = await fetch('/api/orcamentos', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) });
   const o = await r.json();
   if (!r.ok) { alert(o.erro || 'Erro ao criar'); return; }
-  compartilhar(o);
   document.getElementById('form').style.display = 'none';
-  carregar();
+  compartilhar(o); carregar();
 }
 function linkCliente(o) {
   const p = new URLSearchParams({ cliente:o.cliente, aparelho:o.aparelho,
@@ -265,21 +308,37 @@ async function mudarStatus(id, status) {
     headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status }) });
   carregar();
 }
+function filtrar(f) { filtro = f; render(); }
+function render() {
+  const semana = dados.filter(o => {
+    const d = new Date(o.criadoEm), agora = new Date();
+    const seg = new Date(agora); seg.setDate(agora.getDate() - ((agora.getDay() + 6) % 7)); seg.setHours(0,0,0,0);
+    return d >= seg;
+  });
+  const fechados = semana.filter(o => ['aprovado','em_servico','pronto','entregue'].includes(o.status)).length;
+  pServicos.textContent = fechados;
+  pOrcamentos.textContent = semana.length;
+  pAguardando.textContent = dados.filter(o => o.status === 'aguardando').length;
+  pMeta.textContent = '— ' + fechados + '/10';
+  pBarra.style.width = Math.min(100, fechados * 10) + '%';
+  filtros.innerHTML = ['todos', ...STATUS].map(f =>
+    '<button class="' + (filtro === f ? 'ativo' : '') + '" onclick="filtrar(\\'' + f + '\\')">' +
+    (f === 'todos' ? 'Todos' : ROTULO[f]) + '</button>').join('');
+  const visiveis = dados.filter(o => filtro === 'todos' || o.status === filtro).slice().reverse();
+  lista.innerHTML = visiveis.length ? visiveis.map(o =>
+    '<div class="card"><b>' + o.cliente + '</b> <small>' + o.ref + '</small><br>' +
+    o.aparelho + ' — ' + (o.servicos || []).join(', ') + '<br>' +
+    (o.valor ? 'R$ ' + o.valor + ' ' : '') + (o.prazo ? '• ' + o.prazo + ' ' : '') +
+    '<span class="badge ' + o.status + '">' + ROTULO[o.status] + '</span>' +
+    (o.resposta === 'sim' ? '<div>✓ Cliente aprovou</div>' : o.resposta === 'nao' ? '<div>✗ Cliente não aprovou</div>' : '<div><small>Aguardando resposta do cliente</small></div>') +
+    '<div class="acoes"><button onclick=\\'compartilhar(' + JSON.stringify(o).replace(/'/g,'') + ')\\'>Compartilhar com o cliente</button>' +
+    STATUS.filter(st => st !== o.status).map(st =>
+      '<button onclick="mudarStatus(' + o.id + ',\\'' + st + '\\')">' + ROTULO[st] + '</button>').join('') +
+    '</div></div>').join('') : '<p>Nenhum orçamento aqui ainda.</p>';
+}
 async function carregar() {
-  const el = document.getElementById('lista');
-  try {
-    const r = await fetch('/api/orcamentos'); const dados = await r.json();
-    if (!dados.length) { el.innerHTML = '<p>Nenhum orçamento ainda.</p>'; return; }
-    el.innerHTML = dados.slice().reverse().map(o =>
-      '<div class="card"><b>' + o.cliente + '</b> <small>' + o.ref + '</small><br>' +
-      o.aparelho + ' — ' + (o.servicos || []).join(', ') + '<br>' +
-      (o.valor ? 'R$ ' + o.valor + ' ' : '') +
-      '<span class="badge ' + o.status + '">' + o.status.replace('_',' ') + '</span>' +
-      '<div class="acoes"><button onclick=\'compartilhar(' + JSON.stringify(o).replace(/'/g,"") + ')\'>Compartilhar</button>' +
-      STATUS.filter(st => st !== o.status).map(st =>
-        '<button onclick="mudarStatus(' + o.id + ',\'' + st + '\')">' + st.replace('_',' ') + '</button>').join('') +
-      '</div></div>').join('');
-  } catch (e) { el.innerHTML = '<p>Não consegui carregar. Tenta de novo.</p>'; }
+  try { const r = await fetch('/api/orcamentos'); dados = await r.json(); render(); }
+  catch (e) { lista.innerHTML = '<p>Não consegui carregar. Tenta de novo.</p>'; }
 }
 carregar();
 </script></body></html>`;
