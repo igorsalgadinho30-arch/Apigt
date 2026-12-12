@@ -55,10 +55,10 @@ const servidor = http.createServer((req, res) => {
           return erro(res, 400, 'cliente e aparelho sao obrigatorios');
         if (pool) {
           const r = await pool.query(
-            `INSERT INTO orcamentos (cliente, aparelho, servicos, valor, prazo, origem)
-             VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+            `INSERT INTO orcamentos (cliente, aparelho, servicos, valor, prazo, origem, obs)
+             VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
             [dados.cliente, dados.aparelho, JSON.stringify(dados.servicos || []),
-             dados.valor ?? null, dados.prazo ?? null, dados.origem || 'site']);
+             dados.valor ?? null, dados.prazo ?? null, dados.origem || 'site', dados.obs ?? null]);
           return enviar(res, 201, formatar(r.rows[0]));
         }
         const o = { id: ++local.seq, cliente: dados.cliente, aparelho: dados.aparelho,
