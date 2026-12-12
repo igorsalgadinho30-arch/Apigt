@@ -22,7 +22,7 @@ let local = { seq: 0, orcamentos: [] };
 try { local = JSON.parse(fs.readFileSync(DB, 'utf8')); } catch {}
 const salvarLocal = () => fs.writeFileSync(DB, JSON.stringify(local, null, 2));
 const ref = id => 'GT-' + String(id).padStart(4, '0');
-const formatar = o => ({ id: o.id, ref: ref(o.id), cliente: o.cliente, aparelho: o.aparelho,
+const formatar = o => ({ id: o.id, ref: o.ref || ref(o.id), cliente: o.cliente, aparelho: o.aparelho,
   servicos: o.servicos || [], valor: o.valor == null ? null : Number(o.valor),
   prazo: o.prazo, origem: o.origem, status: o.status, resposta: o.resposta,
   criadoEm: o.criado_em || o.criadoEm, respondidoEm: o.respondido_em || o.respondidoEm });
