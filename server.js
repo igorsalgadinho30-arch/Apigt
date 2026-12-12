@@ -12,7 +12,7 @@ if (process.env.DATABASE_URL) {
     id SERIAL PRIMARY KEY, cliente TEXT NOT NULL, aparelho TEXT NOT NULL,
     servicos JSONB DEFAULT '[]', valor NUMERIC, prazo TEXT, origem TEXT DEFAULT 'site',
     status TEXT DEFAULT 'aguardando', resposta TEXT,
-    criado_em TIMESTAMPTZ DEFAULT now(), respondido_em TIMESTAMPTZ)`)
+    criado_em TIMESTAMPTZ DEFAULT now(), respondido_em TIMESTAMPTZ, ref TEXT UNIQUE)`)
     .then(() => console.log('Banco conectado e tabela pronta'))
     .catch(e => console.error('Erro no banco:', e.message));
 }
@@ -110,6 +110,73 @@ const servidor = http.createServer((req, res) => {
         if (!o) return erro(res, 404, 'orcamento nao encontrado');
         o.status = dados.status; salvarLocal();
         return enviar(res, 200, formatar(o));
+      }
+
+
+      // POST /api/resposta {ref, resposta, cliente, aparelho, servicos, valor, prazo}
+      if (req.method === 'POST' && url.pathname === '/api/resposta') {
+        if (!dados.ref || !['sim','nao'].includes(dados.resposta))
+          return erro(res, 400, 'ref e resposta (sim/nao) sao obrigatorios');
+        const status = dados.resposta === 'sim' ? 'aprovado' : 'nao_fechou';
+        if (pool) {
+          const r = await pool.query(
+            `INSERT INTO orcamentos (ref, cliente, aparelho, servicos, valor, prazo, origem, status, resposta, respondido_em)
+             VALUES ($1,$2,$3,$4,$5,$6,'link-cliente',$7,$8,now())
+             ON CONFLICT (ref) DO UPDATE SET status=$7, resposta=$8, respondido_em=now()
+             RETURNING *`,
+            [dados.ref, dados.cliente || 'Cliente', dados.aparelho || '-',
+             JSON.stringify(dados.servicos || []), dados.valor ?? null,
+             dados.prazo ?? null, status, dados.resposta]);
+          return enviar(res, 200, formatar(r.rows[0]));
+        }
+        return erro(res, 503, 'banco nao configurado');
+      }
+
+      // GET /orcamento?cliente=..&aparelho=..&servico=..&valor=..&prazo=..&ref=GT-0001
+      if (req.method === 'GET' && url.pathname === '/orcamento') {
+        const q = Object.fromEntries(url.searchParams);
+        const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        const servicos = (q.servico || '').split('|').filter(Boolean);
+        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orçamento GamesTec</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#06121f;color:#eaf6ff}
+main{max-width:480px;margin:0 auto;padding:24px 18px 120px}
+.card{background:#0b1e33;border:1px solid #164e7a;border-radius:16px;padding:20px}
+h1{font-size:22px} .valor{font-size:30px;font-weight:800;color:#38e1ff}
+li{margin:6px 0} footer{position:fixed;left:0;right:0;bottom:0;background:#06121f;padding:14px 18px;border-top:1px solid #164e7a}
+button{width:100%;padding:16px;border:0;border-radius:12px;font-size:17px;font-weight:700;margin-top:10px}
+.sim{background:#16a34a;color:#fff}.nao{background:transparent;color:#9fb6c9;border:1px solid #33506b}
+#ok{display:none;text-align:center;font-size:18px;padding:12px}</style></head><body><main>
+<h1>🎮 Orçamento GamesTec</h1><div class="card">
+<p>Olá, <b>${esc(q.cliente || 'cliente')}</b>!</p>
+<p><b>Aparelho:</b> ${esc(q.aparelho || '-')}</p>
+<ul>${servicos.map(s2 => '<li>' + esc(s2) + '</li>').join('')}</ul>
+${q.valor ? '<p class="valor">R$ ' + esc(q.valor) + '</p>' : ''}
+${q.prazo ? '<p><b>Prazo:</b> ' + esc(q.prazo) + '</p>' : ''}
+${q.obs ? '<p>' + esc(q.obs) + '</p>' : ''}
+<p style="color:#9fb6c9">GamesTec — Estrada São Bento, 293, L1, Hawaii, Araruama/RJ</p>
+</div><div id="ok"></div></main>
+<footer><div>Você aprova este orçamento?</div>
+<button class="sim" onclick="responder('sim')">✓ Sim, aprovo</button>
+<button class="nao" onclick="responder('nao')">✗ Não aprovo</button></footer>
+<script>
+const q = ${JSON.stringify(q)};
+async function responder(r) {
+  document.querySelector('footer').style.display = 'none';
+  const ok = document.getElementById('ok'); ok.style.display = 'block';
+  ok.textContent = 'Enviando...';
+  try {
+    await fetch('/api/resposta', { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ ref: q.ref, resposta: r, cliente: q.cliente,
+        aparelho: q.aparelho, servicos: (q.servico||'').split('|').filter(Boolean),
+        valor: q.valor ? Number(String(q.valor).replace(',','.')) : null, prazo: q.prazo }) });
+    ok.textContent = r === 'sim' ? '✅ Aprovado! A GamesTec já foi avisada. Obrigado!' : 'Registrado. Obrigado pelo retorno!';
+  } catch (e) { ok.textContent = 'Não consegui enviar. Chama a gente no WhatsApp (21) 97961-0292.'; }
+}
+</script></body></html>`;
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(html);
       }
 
       return erro(res, 404, 'rota nao encontrada');
