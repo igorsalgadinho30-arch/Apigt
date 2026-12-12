@@ -257,7 +257,9 @@ button{padding:12px;border:0;border-radius:14px;background:#0ea5e9;color:#fff;fo
 input,select{width:100%;box-sizing:border-box;padding:14px;margin:6px 0 12px;border-radius:14px;border:1px solid #1b4d78;background:#071627;color:#eaf6ff;font-size:16px}
 label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 .servicos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
-.servicos label{display:flex;gap:8px;align-items:center;background:#071627;border:1px solid #1b4d78;border-radius:14px;padding:12px;color:#eaf6ff}
+.servicos label{display:flex;gap:8px;align-items:center;background:#071627;border:1px solid #1b4d78;border-radius:999px;padding:12px 14px;color:#cfe6f7;cursor:pointer;transition:all .15s}
+.servicos label:has(input:checked){background:#0ea5e9;border-color:#38e1ff;color:#04263b;font-weight:700}
+.servicos input{accent-color:#04263b}
 .servicos input{width:auto;margin:0}
 .filtros{display:flex;gap:8px;overflow-x:auto;margin:14px 0;padding-bottom:4px}
 .filtros button{background:#102a47;border:1px solid #1b4d78;white-space:nowrap;font-size:13px;padding:10px 16px;border-radius:999px}
@@ -299,7 +301,7 @@ label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 <div><b id="pOrcamentos">-</b><span>orçamentos</span></div>
 <div><b id="pAguardando">-</b><span>aguardando</span></div></div>
 
-<button class="grande" style="background:linear-gradient(90deg,#22d3ee,#38e1ff);color:#04263b" onclick="document.getElementById('form').style.display='block';window.scrollTo(0,0)">+ Novo orçamento</button>
+<button class="grande" style="background:linear-gradient(90deg,#22d3ee,#38e1ff);color:#04263b" onclick="novo()">+ Novo orçamento</button>
 <div id="form" class="card">
 <label>Cliente</label><input id="cliente" placeholder="Nome do cliente">
 <label>Aparelho</label><select id="aparelho">
@@ -314,7 +316,7 @@ label{font-size:14px;color:#9fb6c9}small{color:#9fb6c9}
 <option value="site">Site</option><option value="indicacao">Indicação</option><option value="loja">Loja</option></select>
 <label>Observação</label><input id="obs" placeholder="Algo importante sobre o serviço">
 <button class="grande" onclick="criar()">Registrar e compartilhar</button>
-<button class="grande" style="background:#123a5c;margin-top:8px" onclick="document.getElementById('form').style.display='none'">Cancelar</button>
+<button class="grande" style="background:#123a5c;margin-top:8px" onclick="limpar();document.getElementById('form').style.display='none'">Cancelar</button>
 </div>
 <div class="filtros" id="filtros"></div>
 <div id="lista"><p>Carregando...</p></div>
@@ -343,7 +345,8 @@ async function criar() {
     headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) });
   const o = await r.json();
   if (!r.ok) { alert(o.erro || 'Erro ao salvar'); return; }
-  const eraEdicao = !!editandoId; editandoId = null;
+  const eraEdicao = !!editandoId;
+  limpar();
   document.getElementById('form').style.display = 'none';
   if (!eraEdicao) compartilhar(o);
   carregar();
@@ -358,6 +361,17 @@ function compartilhar(o) {
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
 }
 let editandoId = null;
+function limpar() {
+  editandoId = null;
+  cliente.value = ''; aparelho.selectedIndex = 0; outro.value = '';
+  valor.value = ''; prazo.value = ''; origem.selectedIndex = 0; obs.value = '';
+  document.querySelectorAll('#servicos input').forEach(i => i.checked = false);
+}
+function novo() {
+  limpar();
+  document.getElementById('form').style.display = 'block';
+  window.scrollTo(0, 0);
+}
 function editar(o) {
   editandoId = o.id;
   cliente.value = o.cliente; aparelho.value = o.aparelho;
