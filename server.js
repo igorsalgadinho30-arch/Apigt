@@ -186,6 +186,62 @@ async function responder(r) {
         return res.end(html);
       }
 
+
+      // PWA instalável: /app, /manifest.json, /icon.png, /sw.js
+      if (req.method === 'GET' && url.pathname === '/manifest.json') {
+        return enviar(res, 200, { name: 'APP GT — GamesTec', short_name: 'APP GT',
+          start_url: '/app', display: 'standalone', background_color: '#06121f',
+          theme_color: '#06121f',
+          icons: [{ src: '/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] });
+      }
+      if (req.method === 'GET' && url.pathname === '/icon.png') {
+        const fs2 = require('fs'); const path2 = require('path');
+        const arq = path2.join(__dirname, 'icon.png');
+        if (fs2.existsSync(arq)) { res.writeHead(200, {'Content-Type':'image/png'}); return res.end(fs2.readFileSync(arq)); }
+        return erro(res, 404, 'icone nao encontrado');
+      }
+      if (req.method === 'GET' && url.pathname === '/sw.js') {
+        res.writeHead(200, {'Content-Type':'application/javascript'});
+        return res.end("self.addEventListener('fetch', e => {});");
+      }
+      if (req.method === 'GET' && url.pathname === '/app') {
+        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APP GT — GamesTec</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.png">
+<meta name="theme-color" content="#06121f">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#06121f;color:#eaf6ff}
+main{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px}.card{background:#0b1e33;border:1px solid #164e7a;border-radius:14px;padding:16px;margin:12px 0}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700}
+.aprovado{background:#14532d;color:#86efac}.nao_fechou{background:#450a0a;color:#fca5a5}
+.aguardando{background:#3a2f0a;color:#fde68a}.pronto{background:#3b0764;color:#d8b4fe}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#0ea5e9;color:#fff;font-size:16px;font-weight:700}
+small{color:#9fb6c9}</style></head><body><main>
+<h1>🎮 APP GT — Orçamentos</h1>
+<button onclick="carregar()">Atualizar</button>
+<div id="lista"><p>Carregando...</p></div>
+</main><script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+async function carregar() {
+  const el = document.getElementById('lista');
+  try {
+    const r = await fetch('/api/orcamentos'); const dados = await r.json();
+    if (!dados.length) { el.innerHTML = '<p>Nenhum orçamento ainda.</p>'; return; }
+    el.innerHTML = dados.slice().reverse().map(o =>
+      '<div class="card"><b>' + o.cliente + '</b> <small>' + o.ref + '</small><br>' +
+      o.aparelho + ' — ' + (o.servicos || []).join(', ') + '<br>' +
+      (o.valor ? 'R$ ' + o.valor + ' ' : '') +
+      '<span class="badge ' + o.status + '">' + o.status.replace('_',' ') + '</span></div>').join('');
+  } catch (e) { el.innerHTML = '<p>Não consegui carregar. Tenta de novo.</p>'; }
+}
+carregar();
+</script></body></html>`;
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(html);
+      }
+
       return erro(res, 404, 'rota nao encontrada');
     } catch (e) { return erro(res, 500, 'erro interno: ' + e.message); }
   });
